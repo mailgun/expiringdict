@@ -113,6 +113,17 @@ class ExpiringDict(OrderedDict):
             except KeyError:
                 return default
 
+    def popitem(self, last=True):
+        """ Remove and return a (key, value) pair.
+
+        Raise KeyError if the dict is empty.
+        """
+        with self.lock:
+            if not self:
+                raise KeyError('dictionary is empty')
+            key = next(reversed(self)) if last else next(iter(self))
+            return key, self.pop(key)
+
     def ttl(self, key):
         """ Return TTL of the `key` (in seconds).
 

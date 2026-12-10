@@ -60,6 +60,17 @@ def test_pop():
     eq_(None, d.pop('a'))
 
 
+def test_popitem():
+    d = ExpiringDict(max_len=3, max_age_seconds=10)
+    d['a'] = 'A'
+    d['b'] = 'B'
+    d['c'] = 'C'
+    eq_(('c', 'C'), d.popitem())
+    eq_(('a', 'A'), d.popitem(last=False))
+    eq_(('b', 'B'), d.popitem())
+    assert_raises(KeyError, d.popitem)
+
+
 def test_repr():
     d = ExpiringDict(max_len=2, max_age_seconds=0.01)
     d['a'] = 'x'
