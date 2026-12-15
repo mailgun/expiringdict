@@ -93,7 +93,10 @@ class ExpiringDict(OrderedDict):
                     del self[key]
                 else:
                     try:
-                        self.popitem(last=False)
+                        # Evict the oldest entry directly, even if it
+                        # is expired; popitem() below skips expired
+                        # entries and would evict more than one.
+                        OrderedDict.popitem(self, last=False)
                     except KeyError:
                         pass
             if set_time is None:
@@ -109,9 +112,23 @@ class ExpiringDict(OrderedDict):
             try:
                 item = OrderedDict.__getitem__(self, key)
                 del self[key]
-                return item[0]
+                if time.time() - item[1] < self.max_age:
+                    return item[0]
+                return default
             except KeyError:
                 return default
+
+    def popitem(self, last=True):
+        """ Remove and return a (key, value) pair.
+
+        Expired entries are discarded. Raises KeyError if the dict is
+        empty or all entries have expired.
+        """
+        with self.lock:
+            while True:
+                key, item = OrderedDict.popitem(self, last=last)
+                if time.time() - item[1] < self.max_age:
+                    return key, item[0]
 
     def ttl(self, key):
         """ Return TTL of the `key` (in seconds).
