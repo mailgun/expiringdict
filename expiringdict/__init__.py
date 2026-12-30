@@ -88,14 +88,13 @@ class ExpiringDict(OrderedDict):
     def __setitem__(self, key, value, set_time=None):
         """ Set d[key] to value. """
         with self.lock:
-            if len(self) == self.max_len:
-                if key in self:
-                    del self[key]
-                else:
-                    try:
-                        self.popitem(last=False)
-                    except KeyError:
-                        pass
+            if key in self:
+                del self[key]  # re-insert at the end so the oldest expires first
+            elif len(self) == self.max_len:
+                try:
+                    self.popitem(last=False)
+                except KeyError:
+                    pass
             if set_time is None:
                 set_time = time.time()
             OrderedDict.__setitem__(self, key, (value, set_time))

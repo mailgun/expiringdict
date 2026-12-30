@@ -133,3 +133,15 @@ def test_reset_of_key_no_trim():
     d["b"] = "B"
 
     assert "a" in d
+
+
+def test_updated_key_moves_to_end():
+    d = ExpiringDict(max_len=3, max_age_seconds=10)
+    d['a'] = 1
+    d['b'] = 2
+    d['a'] = 3
+    eq_(list(d.keys()), ['b', 'a'])
+    d['c'] = 4
+    d['d'] = 5
+    ok_('a' in d)
+    ok_('b' not in d)
